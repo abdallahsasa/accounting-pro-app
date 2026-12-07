@@ -10,7 +10,7 @@ String label(Json data, String key) => data[key]?.toString() ?? '—';
 
 String margin(Object? profit, Object? sales) =>
     profit is num && sales is num && sales != 0
-    ? '${(profit / sales * 100).toStringAsFixed(2)}%'
+    ? '${(profit / sales * 100).toStringAsFixed(1)}%'
     : '—';
 
 String relativeSync(BuildContext context, Object? value) {
@@ -38,27 +38,114 @@ String relativeSync(BuildContext context, Object? value) {
   );
 }
 
-Widget heading(String text) => Padding(
-  padding: const EdgeInsets.only(bottom: 10),
-  child: Text(
-    text,
-    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
-  ),
-);
+Widget heading(String text, {IconData? icon, Color? iconColor, Color? iconBg}) {
+  if (icon == null) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Text(
+        text,
+        style: const TextStyle(
+          fontWeight: FontWeight.w800,
+          fontSize: 15.5,
+          color: AppColors.textPrimary,
+        ),
+      ),
+    );
+  }
+  return Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: Row(
+      children: [
+        IconBadge(
+          icon: icon,
+          color: iconColor ?? AppColors.blue,
+          background: iconBg ?? AppColors.blueSoft,
+          size: 16,
+          padding: 7,
+          radius: 8,
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            text,
+            style: const TextStyle(
+              fontWeight: FontWeight.w800,
+              fontSize: 15.5,
+              color: AppColors.textPrimary,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
 
 Widget detail(String title, String value, {Color? color}) => Padding(
-  padding: const EdgeInsets.symmetric(vertical: 3),
+  padding: const EdgeInsets.symmetric(vertical: 2),
   child: Wrap(
-    spacing: 8,
+    spacing: 6,
+    crossAxisAlignment: WrapCrossAlignment.center,
     children: [
-      Text(title, style: const TextStyle(color: AppColors.textSecondary)),
-      Figure(value, color: color),
+      Text(
+        title,
+        style: const TextStyle(
+          color: AppColors.textMuted,
+          fontSize: 11.5,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+      Figure(value, color: color ?? AppColors.textSecondary, size: 12),
     ],
   ),
 );
 
 Widget reportEmpty(BuildContext context) => Panel(
-  child: Text(tr(context, 'لا توجد بيانات مطابقة.', 'No matching data.')),
+  padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 16),
+  child: Column(
+    children: [
+      const IconBadge(
+        icon: Icons.inbox_outlined,
+        color: AppColors.textMuted,
+        background: AppColors.subtle,
+        size: 24,
+        padding: 12,
+        radius: 14,
+      ),
+      const SizedBox(height: 10),
+      Text(
+        tr(context, 'لا توجد بيانات مطابقة.', 'No matching data.'),
+        style: const TextStyle(
+          color: AppColors.textSecondary,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    ],
+  ),
+);
+
+Widget _miniStat(String caption, String value, {Color? valueColor}) => Column(
+  crossAxisAlignment: CrossAxisAlignment.start,
+  mainAxisSize: MainAxisSize.min,
+  children: [
+    Text(
+      caption,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: const TextStyle(
+        fontSize: 10.5,
+        color: AppColors.textMuted,
+        fontWeight: FontWeight.w600,
+      ),
+    ),
+    const SizedBox(height: 2),
+    Figure(
+      value,
+      size: 12.5,
+      color: valueColor ?? AppColors.textPrimary,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+    ),
+  ],
 );
 
 List<Widget> overview(BuildContext context, Json data) {
@@ -69,89 +156,203 @@ List<Widget> overview(BuildContext context, Json data) {
   final sales = totals['net_sales_usd'];
   final netProfit = totals['net_profit_usd'];
   final grossProfit = totals['gross_profit_usd'];
+  final profitNegative = netProfit is num && netProfit < 0;
   final largest = products.fold<num>(0, (max, row) {
     final qty = row['qty_sold'];
     return qty is num && qty > max ? qty : max;
   });
-  final metrics = [
-    (
-      tr(context, 'صافي المبيعات', 'Net sales'),
-      'net_sales_usd',
-      tr(context, 'الفواتير', 'Invoices'),
-      quantity(totals['invoice_count']),
-      AppColors.blue,
+
+  final cards = [
+    _KpiCardData(
+      title: tr(context, 'صافي المبيعات', 'Net sales'),
+      value: amount(sales, 'USD'),
+      valueColor: AppColors.blue,
+      icon: Icons.payments_outlined,
+      iconColor: AppColors.blue,
+      iconBg: AppColors.blueSoft,
+      cardColor: AppColors.surface,
+      borderColor: AppColors.borderHairline,
+      badgeLabel: tr(context, 'الفواتير', 'Invoices'),
+      badgeValue: quantity(totals['invoice_count']),
+      badgeBg: AppColors.blueSoft,
+      badgeColor: AppColors.blue,
     ),
-    (
-      tr(context, 'صافي الربح', 'Net profit'),
-      'net_profit_usd',
-      tr(context, 'الهامش', 'Margin'),
-      margin(netProfit, sales),
-      netProfit is num && netProfit < 0 ? AppColors.rose : AppColors.emerald,
+    _KpiCardData(
+      title: tr(context, 'صافي الربح', 'Net profit'),
+      value: amount(netProfit, 'USD'),
+      valueColor: profitNegative ? AppColors.rose : AppColors.emerald,
+      icon: profitNegative
+          ? Icons.trending_down_rounded
+          : Icons.trending_up_rounded,
+      iconColor: AppColors.surface,
+      iconBg: profitNegative ? AppColors.rose : AppColors.emerald,
+      cardColor: profitNegative ? AppColors.roseSoft : AppColors.emeraldSoft,
+      borderColor:
+          profitNegative ? AppColors.roseBorder : AppColors.emeraldBorder,
+      badgeLabel: tr(context, 'الهامش', 'Margin'),
+      badgeValue: margin(netProfit, sales),
+      badgeBg: AppColors.surface,
+      badgeColor: profitNegative ? AppColors.rose : AppColors.emerald,
     ),
-    (
-      tr(context, 'مجمل الربح', 'Gross profit'),
-      'gross_profit_usd',
-      tr(context, 'الهامش', 'Margin'),
-      margin(grossProfit, sales),
-      AppColors.emerald,
+    _KpiCardData(
+      title: tr(context, 'مجمل الربح', 'Gross profit'),
+      value: amount(grossProfit, 'USD'),
+      valueColor: AppColors.emerald,
+      icon: Icons.show_chart_rounded,
+      iconColor: AppColors.emerald,
+      iconBg: AppColors.emeraldSoft,
+      cardColor: AppColors.surface,
+      borderColor: AppColors.borderHairline,
+      badgeLabel: tr(context, 'الهامش', 'Margin'),
+      badgeValue: margin(grossProfit, sales),
+      badgeBg: AppColors.emeraldSoft,
+      badgeColor: AppColors.emerald,
     ),
-    (
-      tr(context, 'المصروفات', 'Expenses'),
-      'expenses_usd',
-      '',
-      '',
-      AppColors.amber,
+    _KpiCardData(
+      title: tr(context, 'المصروفات', 'Expenses'),
+      value: amount(totals['expenses_usd'], 'USD'),
+      valueColor: AppColors.rose,
+      icon: Icons.receipt_long_outlined,
+      iconColor: AppColors.rose,
+      iconBg: AppColors.roseSoft,
+      cardColor: AppColors.surface,
+      borderColor: AppColors.borderHairline,
+      badgeLabel: tr(context, 'التكلفة', 'COGS'),
+      badgeValue: amount(totals['cogs_usd'], 'USD'),
+      badgeBg: AppColors.subtle,
+      badgeColor: AppColors.textSecondary,
     ),
-    (
-      tr(context, 'المخزون والذمم', 'Inventory & AR'),
-      'inventory_value_usd',
-      tr(context, 'ذمم العملاء', 'Receivables'),
-      amount(totals['receivables_total_usd'], 'USD'),
-      AppColors.blue,
+    _KpiCardData(
+      title: tr(context, 'المخزون والذمم', 'Inventory & AR'),
+      value: amount(totals['inventory_value_usd'], 'USD'),
+      valueColor: AppColors.amber,
+      icon: Icons.inventory_2_outlined,
+      iconColor: AppColors.surface,
+      iconBg: AppColors.amber,
+      cardColor: AppColors.amberSoft,
+      borderColor: AppColors.amberBorder,
+      badgeLabel: tr(context, 'ذمم العملاء', 'Receivables'),
+      badgeValue: amount(totals['receivables_total_usd'], 'USD'),
+      badgeBg: AppColors.surface,
+      badgeColor: AppColors.blue,
     ),
-    (
-      tr(context, 'التدفق النقدي', 'Cash flow'),
-      'cash_in_usd',
-      tr(context, 'خارج', 'Out'),
-      amount(totals['cash_out_usd'], 'USD'),
-      AppColors.blue,
+    _KpiCardData(
+      title: tr(context, 'التدفق النقدي', 'Cash flow'),
+      value: amount(totals['cash_in_usd'], 'USD'),
+      valueColor: AppColors.emerald,
+      icon: Icons.account_balance_wallet_outlined,
+      iconColor: AppColors.blue,
+      iconBg: AppColors.blueSoft,
+      cardColor: AppColors.surface,
+      borderColor: AppColors.borderHairline,
+      prefixTag: tr(context, 'داخل', 'In'),
+      badgeLabel: tr(context, 'خارج', 'Out'),
+      badgeValue: amount(totals['cash_out_usd'], 'USD'),
+      badgeBg: AppColors.roseSoft,
+      badgeColor: AppColors.rose,
+      extraLabel: tr(context, 'ذمم الموردين', 'Payables'),
+      extraValue: amount(totals['payables_total_usd'], 'USD'),
     ),
   ];
+
   return [
     LayoutBuilder(
       builder: (context, constraints) {
         final count = constraints.maxWidth >= 720 ? 3 : 2;
+        final width = (constraints.maxWidth - (count - 1) * 10) / count - 0.1;
         return Wrap(
           spacing: 10,
           runSpacing: 10,
           children: [
-            for (final (title, key, caption, secondary, color) in metrics)
+            for (final card in cards)
               SizedBox(
-                width: (constraints.maxWidth - (count - 1) * 10) / count - 0.1,
+                width: width,
                 child: Panel(
+                  radius: 14,
+                  padding: const EdgeInsets.all(13),
+                  color: card.cardColor,
+                  borderColor: card.borderColor,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        title,
-                        style: const TextStyle(
-                          color: AppColors.textSecondary,
-                          fontWeight: FontWeight.w700,
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              card.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: AppColors.textSecondary,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          IconBadge(
+                            icon: card.icon,
+                            color: card.iconColor,
+                            background: card.iconBg,
+                            size: 16,
+                            padding: 7,
+                            radius: 9,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      if (card.prefixTag != null)
+                        Text(
+                          card.prefixTag!,
+                          style: const TextStyle(
+                            fontSize: 10.5,
+                            color: AppColors.textMuted,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Figure(
+                          card.value,
+                          color: card.valueColor,
+                          size: 19,
+                          weight: FontWeight.w800,
                         ),
                       ),
-                      const SizedBox(height: 8),
-                      if (key == 'cash_in_usd') Text(tr(context, 'داخل', 'In')),
-                      Figure(
-                        amount(totals[key], 'USD'),
-                        color: color,
-                        size: 17,
-                      ),
-                      if (caption.isNotEmpty) detail(caption, secondary),
-                      if (key == 'cash_in_usd')
-                        detail(
-                          tr(context, 'ذمم الموردين', 'Payables'),
-                          amount(totals['payables_total_usd'], 'USD'),
+                      if (card.badgeLabel.isNotEmpty) ...[
+                        const SizedBox(height: 10),
+                        StatusPill(
+                          background: card.badgeBg,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                          child: Wrap(
+                            spacing: 5,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              Text(
+                                card.badgeLabel,
+                                style: const TextStyle(
+                                  fontSize: 10.5,
+                                  color: AppColors.textMuted,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              Figure(
+                                card.badgeValue,
+                                size: 11,
+                                color: card.badgeColor,
+                              ),
+                            ],
+                          ),
                         ),
+                      ],
+                      if (card.extraLabel != null && card.extraValue != null) ...[
+                        const SizedBox(height: 6),
+                        detail(card.extraLabel!, card.extraValue!),
+                      ],
                     ],
                   ),
                 ),
@@ -162,93 +363,348 @@ List<Widget> overview(BuildContext context, Json data) {
     ),
     Panel(
       radius: 16,
+      padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          heading(tr(context, 'الاتجاه اليومي', 'Daily trend')),
+          heading(
+            tr(context, 'الاتجاه اليومي', 'Daily trend'),
+            icon: Icons.stacked_line_chart_rounded,
+            iconColor: AppColors.blue,
+            iconBg: AppColors.blueSoft,
+          ),
           chartLegend(context),
+          const SizedBox(height: 14),
           if (trend.isEmpty)
-            Text(tr(context, 'لا توجد أيام متزامنة.', 'No synced days.'))
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 20),
+              child: Center(
+                child: Text(
+                  tr(context, 'لا توجد أيام متزامنة.', 'No synced days.'),
+                  style: const TextStyle(color: AppColors.textMuted),
+                ),
+              ),
+            )
           else
-            SizedBox(height: 200, child: TrendChart(trend)),
+            SizedBox(height: 210, child: TrendChart(trend)),
         ],
       ),
     ),
     Panel(
+      radius: 16,
+      padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          heading(tr(context, 'أفضل المنتجات', 'Top products')),
+          heading(
+            tr(context, 'أفضل المنتجات', 'Top products'),
+            icon: Icons.workspace_premium_outlined,
+            iconColor: AppColors.amber,
+            iconBg: AppColors.amberSoft,
+          ),
           if (products.isEmpty)
-            Text(tr(context, 'لا توجد بيانات.', 'No data.')),
-          for (final product in products) ...[
-            Text(
-              label(product, 'product_name'),
-              style: const TextStyle(fontWeight: FontWeight.w700),
-            ),
-            if (largest > 0 && product['qty_sold'] is num)
-              LinearProgressIndicator(
-                value: ((product['qty_sold'] as num) / largest)
-                    .clamp(0, 1)
-                    .toDouble(),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Text(
+                tr(context, 'لا توجد بيانات.', 'No data.'),
+                style: const TextStyle(color: AppColors.textMuted),
               ),
-            detail(
-              tr(context, 'الكمية المباعة', 'Units sold'),
-              quantity(product['qty_sold']),
             ),
-            detail(
-              tr(context, 'الإيراد', 'Revenue'),
-              amount(product['revenue_usd'], 'USD'),
+          for (final (index, product) in products.indexed) ...[
+            if (index > 0) const Divider(height: 20),
+            Row(
+              children: [
+                Container(
+                  width: 24,
+                  height: 24,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: index < 3 ? AppColors.blueSoft : AppColors.subtle,
+                    borderRadius: BorderRadius.circular(7),
+                  ),
+                  child: Figure(
+                    '${index + 1}',
+                    size: 11,
+                    color: index < 3 ? AppColors.blue : AppColors.textMuted,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    label(product, 'product_name'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13.5,
+                    ),
+                  ),
+                ),
+              ],
             ),
-            detail(
-              tr(context, 'الربح', 'Profit'),
-              amount(product['profit_usd'], 'USD'),
+            if (largest > 0 && product['qty_sold'] is num) ...[
+              const SizedBox(height: 8),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(6),
+                child: LinearProgressIndicator(
+                  minHeight: 6,
+                  backgroundColor: AppColors.subtle,
+                  valueColor: const AlwaysStoppedAnimation(AppColors.blue),
+                  value: ((product['qty_sold'] as num) / largest)
+                      .clamp(0, 1)
+                      .toDouble(),
+                ),
+              ),
+            ],
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: _miniStat(
+                    tr(context, 'الكمية المباعة', 'Units sold'),
+                    quantity(product['qty_sold']),
+                  ),
+                ),
+                Expanded(
+                  child: _miniStat(
+                    tr(context, 'الإيراد', 'Revenue'),
+                    amount(product['revenue_usd'], 'USD'),
+                    valueColor: AppColors.blue,
+                  ),
+                ),
+                Expanded(
+                  child: _miniStat(
+                    tr(context, 'الربح', 'Profit'),
+                    amount(product['profit_usd'], 'USD'),
+                    valueColor: AppColors.emerald,
+                  ),
+                ),
+              ],
             ),
-            const Divider(),
           ],
         ],
       ),
     ),
     Panel(
+      radius: 16,
+      padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          heading(tr(context, 'التنبيهات الأخيرة', 'Recent alerts')),
+          heading(
+            tr(context, 'التنبيهات الأخيرة', 'Recent alerts'),
+            icon: Icons.notifications_active_outlined,
+            iconColor: AppColors.rose,
+            iconBg: AppColors.roseSoft,
+          ),
           if (alerts.isEmpty)
-            Text(tr(context, 'لا توجد تنبيهات.', 'No alerts.')),
-          for (final alert in alerts)
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: Icon(
-                Icons.info_outline,
-                color: switch (alert['severity']) {
-                  'CRITICAL' => AppColors.rose,
-                  'WARNING' => AppColors.amber,
-                  _ => AppColors.blue,
-                },
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.check_circle_outline_rounded,
+                    color: AppColors.emerald,
+                    size: 18,
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    tr(context, 'لا توجد تنبيهات حالياً.', 'No active alerts.'),
+                    style: const TextStyle(color: AppColors.textSecondary),
+                  ),
+                ],
               ),
-              title: Text(label(alert, 'title')),
-              subtitle: Text(
-                '${label(alert, 'message')}\n${label(alert, 'branch_name')}',
-              ),
-              trailing: Figure(label(alert, 'business_date'), size: 11),
             ),
+          for (final (index, alert) in alerts.indexed) ...[
+            if (index > 0) const SizedBox(height: 8),
+            _AlertTile(alert: alert),
+          ],
         ],
       ),
     ),
   ];
 }
 
+class _KpiCardData {
+  const _KpiCardData({
+    required this.title,
+    required this.value,
+    required this.valueColor,
+    required this.icon,
+    required this.iconColor,
+    required this.iconBg,
+    required this.cardColor,
+    required this.borderColor,
+    required this.badgeLabel,
+    required this.badgeValue,
+    required this.badgeBg,
+    required this.badgeColor,
+    this.prefixTag,
+    this.extraLabel,
+    this.extraValue,
+  });
+
+  final String title;
+  final String value;
+  final Color valueColor;
+  final IconData icon;
+  final Color iconColor;
+  final Color iconBg;
+  final Color cardColor;
+  final Color borderColor;
+  final String badgeLabel;
+  final String badgeValue;
+  final Color badgeBg;
+  final Color badgeColor;
+  final String? prefixTag;
+  final String? extraLabel;
+  final String? extraValue;
+}
+
+class _AlertTile extends StatelessWidget {
+  const _AlertTile({required this.alert});
+  final Json alert;
+
+  @override
+  Widget build(BuildContext context) {
+    final (icon, fg, bg, border) = switch (alert['severity']) {
+      'CRITICAL' => (
+        Icons.error_outline_rounded,
+        AppColors.rose,
+        AppColors.roseSoft,
+        AppColors.roseBorder,
+      ),
+      'WARNING' => (
+        Icons.warning_amber_rounded,
+        AppColors.amber,
+        AppColors.amberSoft,
+        AppColors.amberBorder,
+      ),
+      _ => (
+        Icons.info_outline_rounded,
+        AppColors.blue,
+        AppColors.blueSoft,
+        AppColors.blueBorder,
+      ),
+    };
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: bg,
+        border: Border.all(color: border),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          IconBadge(
+            icon: icon,
+            color: fg,
+            background: AppColors.surface,
+            size: 17,
+            padding: 7,
+            radius: 9,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        label(alert, 'title'),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Figure(
+                      label(alert, 'business_date'),
+                      size: 10.5,
+                      color: AppColors.textMuted,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  label(alert, 'message'),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                StatusPill(
+                  background: AppColors.surface,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 2,
+                  ),
+                  child: Text(
+                    label(alert, 'branch_name'),
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 Widget chartLegend(BuildContext context) => Wrap(
-  spacing: 12,
+  spacing: 10,
+  runSpacing: 6,
   children: [
-    Text(
-      tr(context, 'صافي المبيعات', 'Net sales'),
-      style: const TextStyle(color: AppColors.blue),
+    StatusPill(
+      background: AppColors.blueSoft,
+      borderColor: AppColors.blueBorder,
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.circle, size: 8, color: AppColors.blue),
+          const SizedBox(width: 6),
+          Text(
+            tr(context, 'صافي المبيعات', 'Net sales'),
+            style: const TextStyle(
+              color: AppColors.blue,
+              fontSize: 11.5,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
     ),
-    Text(
-      tr(context, 'صافي الربح', 'Net profit'),
-      style: const TextStyle(color: AppColors.emerald),
+    StatusPill(
+      background: AppColors.emeraldSoft,
+      borderColor: AppColors.emeraldBorder,
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.circle, size: 8, color: AppColors.emerald),
+          const SizedBox(width: 6),
+          Text(
+            tr(context, 'صافي الربح', 'Net profit'),
+            style: const TextStyle(
+              color: AppColors.emerald,
+              fontSize: 11.5,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
     ),
   ],
 );
@@ -266,24 +722,35 @@ class TrendChart extends StatelessWidget {
         minX: 0,
         maxX: trend.length == 1 ? 1 : (trend.length - 1).toDouble(),
         borderData: FlBorderData(show: false),
-        gridData: FlGridData(show: showAxes, drawVerticalLine: false),
+        gridData: FlGridData(
+          show: true,
+          drawVerticalLine: false,
+          getDrawingHorizontalLine: (_) => const FlLine(
+            color: AppColors.borderHairline,
+            strokeWidth: 1,
+            dashArray: [4, 4],
+          ),
+        ),
         titlesData: FlTitlesData(
-          show: showAxes,
+          show: true,
           topTitles: const AxisTitles(),
           rightTitles: const AxisTitles(),
           leftTitles: AxisTitles(
             sideTitles: SideTitles(
               showTitles: showAxes,
               reservedSize: 64,
-              getTitlesWidget: (value, _) =>
-                  Figure(amount(value, 'USD'), size: 10),
+              getTitlesWidget: (value, _) => Figure(
+                amount(value, 'USD'),
+                size: 10,
+                color: AppColors.textMuted,
+              ),
             ),
           ),
           bottomTitles: AxisTitles(
             sideTitles: SideTitles(
-              showTitles: showAxes,
+              showTitles: true,
               reservedSize: 24,
-              interval: (trend.length / 5)
+              interval: (trend.length / (showAxes ? 5 : 4))
                   .ceil()
                   .clamp(1, double.infinity)
                   .toDouble(),
@@ -295,9 +762,13 @@ class TrendChart extends StatelessWidget {
                 final date = DateTime.tryParse(
                   label(trend[index], 'business_date'),
                 );
-                return Figure(
-                  date == null ? '—' : DateFormat('MM-dd', 'en').format(date),
-                  size: 10,
+                return Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Figure(
+                    date == null ? '—' : DateFormat('MM-dd', 'en').format(date),
+                    size: 10,
+                    color: AppColors.textMuted,
+                  ),
                 );
               },
             ),
@@ -305,13 +776,18 @@ class TrendChart extends StatelessWidget {
         ),
         lineTouchData: LineTouchData(
           touchTooltipData: LineTouchTooltipData(
+            getTooltipColor: (_) => AppColors.obsidian,
             fitInsideHorizontally: true,
             fitInsideVertically: true,
             getTooltipItems: (spots) => [
               for (final spot in spots)
                 LineTooltipItem(
                   '${label(trend[spot.x.toInt()], 'business_date')}\n${amount(spot.y, 'USD')}',
-                  const TextStyle(color: AppColors.textInverse),
+                  const TextStyle(
+                    color: AppColors.textInverse,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
             ],
           ),
@@ -328,12 +804,20 @@ class TrendChart extends StatelessWidget {
                     FlSpot(index.toDouble(), (row[field] as num).toDouble()),
               ],
               color: color,
-              barWidth: showAxes ? 2 : 3,
-              isCurved: showAxes,
+              barWidth: 2.6,
+              isCurved: true,
               preventCurveOverShooting: true,
+              dotData: FlDotData(show: trend.length <= 10),
               belowBarData: BarAreaData(
                 show: true,
-                color: color.withValues(alpha: .10),
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    color.withValues(alpha: .18),
+                    color.withValues(alpha: .01),
+                  ],
+                ),
               ),
             ),
         ],
@@ -352,18 +836,34 @@ List<Widget> branches(
   return [
     Panel(
       radius: 16,
+      padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          heading(tr(context, 'مقارنة الأفرع', 'Branch comparison')),
+          heading(
+            tr(context, 'مقارنة الأفرع', 'Branch comparison'),
+            icon: Icons.bar_chart_rounded,
+            iconColor: AppColors.blue,
+            iconBg: AppColors.blueSoft,
+          ),
           chartLegend(context),
+          const SizedBox(height: 14),
           SizedBox(
-            height: 180,
+            height: 190,
             child: Directionality(
               textDirection: TextDirection.ltr,
               child: BarChart(
                 BarChartData(
                   borderData: FlBorderData(show: false),
+                  gridData: FlGridData(
+                    show: true,
+                    drawVerticalLine: false,
+                    getDrawingHorizontalLine: (_) => const FlLine(
+                      color: AppColors.borderHairline,
+                      strokeWidth: 1,
+                      dashArray: [4, 4],
+                    ),
+                  ),
                   titlesData: FlTitlesData(
                     leftTitles: const AxisTitles(),
                     rightTitles: const AxisTitles(),
@@ -371,11 +871,16 @@ List<Widget> branches(
                     bottomTitles: AxisTitles(
                       sideTitles: SideTitles(
                         showTitles: true,
+                        reservedSize: 26,
                         getTitlesWidget: (value, _) =>
                             value.toInt() >= 0 && value.toInt() < items.length
-                            ? Figure(
-                                label(items[value.toInt()], 'branch_code'),
-                                size: 9,
+                            ? Padding(
+                                padding: const EdgeInsets.only(top: 6),
+                                child: Figure(
+                                  label(items[value.toInt()], 'branch_code'),
+                                  size: 10,
+                                  color: AppColors.textMuted,
+                                ),
                               )
                             : const SizedBox.shrink(),
                       ),
@@ -385,6 +890,7 @@ List<Widget> branches(
                     for (final (index, row) in items.indexed)
                       BarChartGroupData(
                         x: index,
+                        barsSpace: 4,
                         barRods: [
                           for (final (key, color) in [
                             ('net_sales_usd', AppColors.blue),
@@ -394,7 +900,10 @@ List<Widget> branches(
                               BarChartRodData(
                                 toY: (row[key] as num).toDouble(),
                                 color: color,
-                                width: 10,
+                                width: 14,
+                                borderRadius: const BorderRadius.vertical(
+                                  top: Radius.circular(5),
+                                ),
                               ),
                         ],
                       ),
@@ -408,81 +917,155 @@ List<Widget> branches(
     ),
     for (final row in items)
       InkWell(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
         onTap: row['id'] is int ? () => select(row['id'] as int) : null,
         child: Panel(
+          radius: 14,
+          padding: const EdgeInsets.all(14),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              heading(label(row, 'name')),
-              Wrap(
-                spacing: 8,
-                runSpacing: 6,
+              Row(
                 children: [
-                  _branchPill(
-                    Figure(
-                      label(row, 'branch_code'),
-                      color: AppColors.blue,
-                      size: 12,
-                    ),
-                    AppColors.blueSoft,
+                  const IconBadge(
+                    icon: Icons.storefront_rounded,
+                    color: AppColors.blue,
+                    background: AppColors.blueSoft,
+                    size: 18,
+                    padding: 8,
+                    radius: 10,
                   ),
-                  if (row['is_main'] == true)
-                    _branchPill(
-                      Text(
-                        tr(context, 'فرع رئيسي', 'HQ'),
-                        style: const TextStyle(
-                          color: AppColors.amber,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 12,
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          label(row, 'name'),
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 15,
+                          ),
                         ),
-                      ),
-                      AppColors.amberSoft,
+                        const SizedBox(height: 4),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 4,
+                          children: [
+                            _branchPill(
+                              Figure(
+                                label(row, 'branch_code'),
+                                color: AppColors.blue,
+                                size: 11,
+                              ),
+                              AppColors.blueSoft,
+                            ),
+                            if (row['is_main'] == true)
+                              _branchPill(
+                                Text(
+                                  tr(context, 'فرع رئيسي', 'HQ'),
+                                  style: const TextStyle(
+                                    color: AppColors.amber,
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 11,
+                                  ),
+                                ),
+                                AppColors.amberSoft,
+                              ),
+                            _branchStatus(context, row['status']),
+                          ],
+                        ),
+                      ],
                     ),
-                  _branchStatus(context, row['status']),
+                  ),
+                  if (row['id'] is int)
+                    const Icon(
+                      Icons.chevron_right_rounded,
+                      color: AppColors.textMuted,
+                    ),
                 ],
               ),
-              const SizedBox(height: 10),
-              detail(
-                tr(context, 'صافي المبيعات', 'Net sales'),
-                amount(row['net_sales_usd'], 'USD'),
-              ),
-              detail(
-                tr(context, 'صافي الربح', 'Net profit'),
-                amount(row['net_profit_usd'], 'USD'),
-              ),
-              detail(
-                tr(context, 'الهامش', 'Margin'),
-                margin(row['net_profit_usd'], row['net_sales_usd']),
-              ),
-              detail(
-                tr(context, 'الفواتير', 'Invoices'),
-                quantity(row['invoice_count']),
-              ),
-              detail(
-                tr(context, 'النواقص', 'Low stock'),
-                quantity(row['low_stock_count']),
-                color: AppColors.amber,
-              ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 12),
               Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 8,
-                ),
+                padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
                   color: AppColors.canvas,
                   border: Border.all(color: AppColors.borderHairline),
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(10),
                 ),
-                child: Text(
-                  '${tr(context, 'آخر مزامنة', 'Last sync')} · ${relativeSync(context, row['last_synced_at'])}',
-                  style: const TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: 12,
+                child: Column(
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _miniStat(
+                            tr(context, 'صافي المبيعات', 'Net sales'),
+                            amount(row['net_sales_usd'], 'USD'),
+                            valueColor: AppColors.blue,
+                          ),
+                        ),
+                        Expanded(
+                          child: _miniStat(
+                            tr(context, 'صافي الربح', 'Net profit'),
+                            amount(row['net_profit_usd'], 'USD'),
+                            valueColor: AppColors.emerald,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 8),
+                      child: Divider(),
+                    ),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _miniStat(
+                            tr(context, 'الهامش', 'Margin'),
+                            margin(row['net_profit_usd'], row['net_sales_usd']),
+                          ),
+                        ),
+                        Expanded(
+                          child: _miniStat(
+                            tr(context, 'الفواتير', 'Invoices'),
+                            quantity(row['invoice_count']),
+                          ),
+                        ),
+                        Expanded(
+                          child: _miniStat(
+                            tr(context, 'النواقص', 'Low stock'),
+                            quantity(row['low_stock_count']),
+                            valueColor: (row['low_stock_count'] is num &&
+                                    (row['low_stock_count'] as num) > 0)
+                                ? AppColors.rose
+                                : AppColors.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  const Icon(
+                    Icons.sync_rounded,
+                    size: 14,
+                    color: AppColors.emerald,
                   ),
-                ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      '${tr(context, 'آخر مزامنة', 'Last sync')} · ${relativeSync(context, row['last_synced_at'])}',
+                      style: const TextStyle(
+                        color: AppColors.textMuted,
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
@@ -491,12 +1074,9 @@ List<Widget> branches(
   ];
 }
 
-Widget _branchPill(Widget child, Color background) => Container(
+Widget _branchPill(Widget child, Color background) => StatusPill(
+  background: background,
   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-  decoration: BoxDecoration(
-    color: background,
-    borderRadius: BorderRadius.circular(8),
-  ),
   child: child,
 );
 
@@ -529,7 +1109,7 @@ Widget _branchStatus(BuildContext context, Object? status) {
           title,
           style: TextStyle(
             color: foreground,
-            fontSize: 12,
+            fontSize: 11,
             fontWeight: FontWeight.w700,
           ),
         ),
@@ -548,45 +1128,204 @@ List<Widget> inventory(BuildContext context, Json data) {
       ? items.fold<num>(0, (sum, row) => sum + (row['stock_value_usd'] as num))
       : null;
   return [
-    Panel(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          detail(
-            tr(context, 'الأصناف المطابقة', 'Matching items'),
-            quantity(data['count']),
+    Row(
+      children: [
+        Expanded(
+          child: Panel(
+            padding: const EdgeInsets.all(13),
+            child: Row(
+              children: [
+                const IconBadge(
+                  icon: Icons.inventory_2_outlined,
+                  color: AppColors.blue,
+                  background: AppColors.blueSoft,
+                  size: 18,
+                  padding: 8,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _miniStat(
+                    tr(context, 'الأصناف المطابقة', 'Matching items'),
+                    quantity(data['count']),
+                    valueColor: AppColors.textPrimary,
+                  ),
+                ),
+              ],
+            ),
           ),
-          detail(
-            tr(context, 'القيمة بالتكلفة', 'Cost value'),
-            amount(value, 'USD'),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Panel(
+            padding: const EdgeInsets.all(13),
+            color: AppColors.emeraldSoft,
+            borderColor: AppColors.emeraldBorder,
+            child: Row(
+              children: [
+                const IconBadge(
+                  icon: Icons.attach_money_rounded,
+                  color: AppColors.surface,
+                  background: AppColors.emerald,
+                  size: 18,
+                  padding: 8,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _miniStat(
+                    tr(context, 'القيمة بالتكلفة', 'Cost value'),
+                    amount(value, 'USD'),
+                    valueColor: AppColors.emerald,
+                  ),
+                ),
+              ],
+            ),
           ),
-        ],
-      ),
+        ),
+      ],
     ),
     if (items.isEmpty) reportEmpty(context),
     for (final row in items)
       Panel(
+        radius: 14,
+        padding: const EdgeInsets.all(14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            heading(label(row, 'product_name')),
-            Text(
-              '${label(row, 'branch_name')} · ${label(row, 'category_name')}',
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        label(row, 'product_name'),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 14.5,
+                        ),
+                      ),
+                      const SizedBox(height: 5),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        children: [
+                          StatusPill(
+                            background: AppColors.blueSoft,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 2,
+                            ),
+                            child: Text(
+                              label(row, 'branch_name'),
+                              style: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.blue,
+                              ),
+                            ),
+                          ),
+                          StatusPill(
+                            background: AppColors.subtle,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 2,
+                            ),
+                            child: Text(
+                              label(row, 'category_name'),
+                              style: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 10),
+                StatusPill(
+                  background: row['is_low_stock'] == true
+                      ? AppColors.roseSoft
+                      : AppColors.subtle,
+                  borderColor: row['is_low_stock'] == true
+                      ? AppColors.roseBorder
+                      : AppColors.borderHairline,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  radius: 10,
+                  child: Column(
+                    children: [
+                      Figure(
+                        quantity(row['stock_qty']),
+                        size: 14,
+                        color: row['is_low_stock'] == true
+                            ? AppColors.rose
+                            : AppColors.textPrimary,
+                      ),
+                      Figure(
+                        '/${quantity(row['min_stock_alert'])}',
+                        size: 10,
+                        color: AppColors.textMuted,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
-            detail('SKU', label(row, 'sku')),
-            detail(tr(context, 'الباركود', 'Barcode'), label(row, 'barcode')),
-            detail(
-              tr(context, 'الكمية / حد التنبيه', 'Qty / alert minimum'),
-              '${quantity(row['stock_qty'])} / ${quantity(row['min_stock_alert'])}',
-              color: row['is_low_stock'] == true ? AppColors.rose : null,
-            ),
-            detail(
-              tr(context, 'التكلفة / سعر البيع', 'Cost / price'),
-              '${amount(row['cost_price_usd'], 'USD')} / ${amount(row['sell_price_usd'], 'USD')}',
-            ),
-            detail(
-              tr(context, 'قيمة المخزون', 'Stock value'),
-              amount(row['stock_value_usd'], 'USD'),
+            if (label(row, 'sku') != '—' || label(row, 'barcode') != '—') ...[
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 10,
+                runSpacing: 4,
+                children: [
+                  if (label(row, 'sku') != '—')
+                    detail('SKU', label(row, 'sku')),
+                  if (label(row, 'barcode') != '—')
+                    detail(
+                      tr(context, 'الباركود', 'Barcode'),
+                      label(row, 'barcode'),
+                    ),
+                ],
+              ),
+            ],
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              decoration: BoxDecoration(
+                color: AppColors.canvas,
+                border: Border.all(color: AppColors.borderHairline),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: _miniStat(
+                      tr(context, 'التكلفة', 'Cost'),
+                      amount(row['cost_price_usd'], 'USD'),
+                      valueColor: AppColors.textSecondary,
+                    ),
+                  ),
+                  Expanded(
+                    child: _miniStat(
+                      tr(context, 'سعر البيع', 'Sell price'),
+                      amount(row['sell_price_usd'], 'USD'),
+                      valueColor: AppColors.blue,
+                    ),
+                  ),
+                  Expanded(
+                    child: _miniStat(
+                      tr(context, 'قيمة المخزون', 'Stock value'),
+                      amount(row['stock_value_usd'], 'USD'),
+                      valueColor: AppColors.textPrimary,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
@@ -605,24 +1344,117 @@ List<Widget> shifts(BuildContext context, Json data) {
   return [
     for (final row in items)
       Panel(
+        radius: 14,
+        padding: const EdgeInsets.all(14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            heading(label(row, 'cashier_name')),
-            Text(shiftBranch(row)),
-            Figure(label(row, 'business_date')),
-            for (final unit in ['USD', 'SYP']) ...[
-              const Divider(),
-              Figure(unit),
-              detail(
-                tr(context, 'المتوقع', 'Expected'),
-                amount(row['expected_${unit.toLowerCase()}'], unit),
+            Row(
+              children: [
+                const IconBadge(
+                  icon: Icons.person_outline_rounded,
+                  color: AppColors.blue,
+                  background: AppColors.blueSoft,
+                  size: 18,
+                  padding: 8,
+                  radius: 10,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        label(row, 'cashier_name'),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 15,
+                        ),
+                      ),
+                      Text(
+                        shiftBranch(row),
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: AppColors.textMuted,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                StatusPill(
+                  background: AppColors.subtle,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
+                  child: Figure(
+                    label(row, 'business_date'),
+                    size: 11,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            for (final (idx, unit) in ['USD', 'SYP'].indexed) ...[
+              if (idx > 0) const SizedBox(height: 10),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: unit == 'USD'
+                      ? AppColors.emeraldSoft.withValues(alpha: 0.45)
+                      : AppColors.amberSoft.withValues(alpha: 0.55),
+                  border: Border.all(
+                    color: unit == 'USD'
+                        ? AppColors.emeraldBorder
+                        : AppColors.amberBorder,
+                  ),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        StatusPill(
+                          background: unit == 'USD'
+                              ? AppColors.emerald
+                              : AppColors.amber,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 2,
+                          ),
+                          child: Figure(
+                            unit,
+                            size: 11,
+                            color: AppColors.surface,
+                          ),
+                        ),
+                        const Spacer(),
+                        Variance(row['variance_${unit.toLowerCase()}'], unit),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _miniStat(
+                            tr(context, 'المتوقع', 'Expected'),
+                            amount(row['expected_${unit.toLowerCase()}'], unit),
+                          ),
+                        ),
+                        Expanded(
+                          child: _miniStat(
+                            tr(context, 'المعدود', 'Counted'),
+                            amount(row['counted_${unit.toLowerCase()}'], unit),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
-              detail(
-                tr(context, 'المعدود', 'Counted'),
-                amount(row['counted_${unit.toLowerCase()}'], unit),
-              ),
-              Variance(row['variance_${unit.toLowerCase()}'], unit),
             ],
           ],
         ),
@@ -637,35 +1469,49 @@ class Variance extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (label, color, surface) = switch (value) {
+    final (text, color, surface, border) = switch (value) {
       num n when n < 0 => (
         tr(context, 'عجز', 'Shortage'),
         AppColors.rose,
         AppColors.roseSoft,
+        AppColors.roseBorder,
       ),
       num n when n > 0 => (
         tr(context, 'زيادة', 'Overage'),
         AppColors.amber,
         AppColors.amberSoft,
+        AppColors.amberBorder,
       ),
       0 => (
         tr(context, 'متطابق', 'Balanced'),
         AppColors.emerald,
         AppColors.emeraldSoft,
+        AppColors.emeraldBorder,
       ),
       _ => (
         tr(context, 'غير متاح', 'Unavailable'),
         AppColors.textMuted,
         AppColors.subtle,
+        AppColors.borderHairline,
       ),
     };
-    return Chip(
-      backgroundColor: surface,
-      label: Wrap(
-        spacing: 8,
+    return StatusPill(
+      background: surface,
+      borderColor: border,
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+      child: Wrap(
+        spacing: 6,
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          Text(label, style: TextStyle(color: color)),
-          Figure(amount(value, unit), color: color),
+          Text(
+            text,
+            style: TextStyle(
+              color: color,
+              fontSize: 11.5,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          Figure(amount(value, unit), color: color, size: 11.5),
         ],
       ),
     );

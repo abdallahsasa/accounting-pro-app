@@ -333,31 +333,170 @@ class _ReportShellState extends State<ReportShell> {
 
   void profile() {
     final navigator = Navigator.of(context);
+    final ownerName = label(session.owner, 'full_name');
+    final orgName = label(session.organization, 'name');
+    final initials = ownerName
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((part) => part.isNotEmpty)
+        .take(2)
+        .map((part) => part.characters.first)
+        .join();
     showModalBottomSheet<void>(
       context: context,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
       builder: (context) => SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
           child: Column(
             mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              ListTile(
-                title: Text(label(session.owner, 'full_name')),
-                subtitle: Text(tr(context, 'انتهاء الترخيص', 'License expiry')),
-                trailing: Figure(
-                  session.organization['expiry_date'] == 'LIFETIME'
-                      ? tr(context, 'مدى الحياة', 'Lifetime')
-                      : label(session.organization, 'expiry_date'),
+              Center(
+                child: Container(
+                  width: 38,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: AppColors.borderStrong,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
                 ),
               ),
+              const SizedBox(height: 14),
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: AppColors.obsidian,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 44,
+                      height: 44,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: AppColors.portalSelection,
+                        border: Border.all(
+                          color: AppColors.portalSelectionBorder,
+                        ),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        initials.isEmpty ? 'O' : initials,
+                        style: const TextStyle(
+                          color: AppColors.portalIcon,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 16,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            ownerName,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: AppColors.textInverse,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 15,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            orgName,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: AppColors.borderStrong,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    StatusPill(
+                      background: AppColors.portalSelection,
+                      borderColor: AppColors.portalSelectionBorder,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text(
+                            tr(context, 'الترخيص', 'License'),
+                            style: const TextStyle(
+                              color: AppColors.borderStrong,
+                              fontSize: 10,
+                            ),
+                          ),
+                          Figure(
+                            session.organization['expiry_date'] == 'LIFETIME'
+                                ? tr(context, 'مدى الحياة', 'Lifetime')
+                                : label(session.organization, 'expiry_date'),
+                            color: AppColors.portalIcon,
+                            size: 11,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
               ListTile(
-                leading: const Icon(Icons.language),
-                title: const Text('AR / EN'),
-                onTap: widget.owner.toggleLanguage,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                leading: const IconBadge(
+                  icon: Icons.language,
+                  color: AppColors.blue,
+                  background: AppColors.blueSoft,
+                  size: 18,
+                  padding: 8,
+                ),
+                title: Text(
+                  tr(context, 'تبديل اللغة', 'Switch language'),
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+                trailing: const StatusPill(
+                  background: AppColors.subtle,
+                  child: Text(
+                    'AR / EN',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ),
+                onTap: () {
+                  Navigator.pop(context);
+                  widget.owner.toggleLanguage();
+                },
               ),
               ListTile(
-                leading: const Icon(Icons.security_outlined),
-                title: Text(tr(context, 'إعدادات الأمان', 'Security settings')),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                leading: const IconBadge(
+                  icon: Icons.security_outlined,
+                  color: AppColors.emerald,
+                  background: AppColors.emeraldSoft,
+                  size: 18,
+                  padding: 8,
+                ),
+                title: Text(
+                  tr(context, 'إعدادات الأمان', 'Security settings'),
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+                trailing: const Icon(
+                  Icons.chevron_right_rounded,
+                  color: AppColors.textMuted,
+                ),
                 onTap: () {
                   Navigator.pop(context);
                   navigator.push(
@@ -367,9 +506,28 @@ class _ReportShellState extends State<ReportShell> {
                   );
                 },
               ),
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 6),
+                child: Divider(),
+              ),
               ListTile(
-                leading: const Icon(Icons.logout),
-                title: Text(tr(context, 'تسجيل الخروج', 'Sign out')),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                leading: const IconBadge(
+                  icon: Icons.logout_rounded,
+                  color: AppColors.rose,
+                  background: AppColors.roseSoft,
+                  size: 18,
+                  padding: 8,
+                ),
+                title: Text(
+                  tr(context, 'تسجيل الخروج', 'Sign out'),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.rose,
+                  ),
+                ),
                 onTap: () {
                   Navigator.pop(context);
                   unawaited(widget.owner.logout());
@@ -416,12 +574,27 @@ class _ReportShellState extends State<ReportShell> {
   }
 
   Widget retry(BuildContext context) => Panel(
+    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
     child: Column(
       children: [
-        Text(tr(context, 'تعذّر تحميل التقرير.', 'Could not load the report.')),
-        TextButton(
+        const IconBadge(
+          icon: Icons.cloud_off_rounded,
+          color: AppColors.rose,
+          background: AppColors.roseSoft,
+          size: 26,
+          padding: 12,
+          radius: 14,
+        ),
+        const SizedBox(height: 12),
+        Text(
+          tr(context, 'تعذّر تحميل التقرير.', 'Could not load the report.'),
+          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+        ),
+        const SizedBox(height: 12),
+        FilledButton.icon(
           onPressed: load,
-          child: Text(tr(context, 'إعادة المحاولة', 'Retry')),
+          icon: const Icon(Icons.refresh_rounded, size: 18),
+          label: Text(tr(context, 'إعادة المحاولة', 'Retry')),
         ),
       ],
     ),
@@ -431,7 +604,16 @@ class _ReportShellState extends State<ReportShell> {
     final searchField = TextFormField(
       initialValue: search,
       decoration: InputDecoration(
-        prefixIcon: const Icon(Icons.search),
+        prefixIcon: const Icon(
+          Icons.search_rounded,
+          size: 20,
+          color: AppColors.textMuted,
+        ),
+        hintText: tr(
+          context,
+          'ابحث بالاسم أو SKU أو الباركود...',
+          'Search by name, SKU or barcode...',
+        ),
         labelText: tr(context, 'بحث في المخزون', 'Search inventory'),
       ),
       onChanged: (value) {
@@ -441,8 +623,19 @@ class _ReportShellState extends State<ReportShell> {
       },
     );
     final lowStockFilter = FilterChip(
-      label: Text(tr(context, 'نواقص فقط', 'Low stock only')),
+      avatar: Icon(
+        Icons.warning_amber_rounded,
+        size: 16,
+        color: lowStock ? AppColors.surface : AppColors.amber,
+      ),
+      label: Text(
+        tr(context, 'نواقص فقط', 'Low stock only'),
+        style: TextStyle(
+          color: lowStock ? AppColors.surface : AppColors.textPrimary,
+        ),
+      ),
       selected: lowStock,
+      selectedColor: AppColors.rose,
       onSelected: (value) {
         debounce?.cancel();
         setState(() => lowStock = value);
@@ -455,7 +648,7 @@ class _ReportShellState extends State<ReportShell> {
             runSpacing: 10,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              SizedBox(width: 280, child: searchField),
+              SizedBox(width: 300, child: searchField),
               lowStockFilter,
             ],
           )
@@ -818,24 +1011,61 @@ class _ReportShellState extends State<ReportShell> {
     }
     final report = data;
     final dateFormat = DateFormat.yMd(language);
+    final sectionIcons = [
+      Icons.dashboard_rounded,
+      Icons.storefront_rounded,
+      Icons.inventory_2_rounded,
+      Icons.schedule_rounded,
+    ];
     return Scaffold(
       appBar: AppBar(
         backgroundColor: AppColors.portalHeader,
         foregroundColor: AppColors.textPrimary,
+        toolbarHeight: 62,
         shape: const Border(
           bottom: BorderSide(color: AppColors.borderHairline),
         ),
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        titleSpacing: 12,
+        title: Row(
           children: [
-            Text(
-              label(session.organization, 'name'),
-              overflow: TextOverflow.ellipsis,
+            Container(
+              width: 36,
+              height: 36,
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(
+                color: AppColors.obsidian,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Image.asset(
+                'assets/threedigit-logo.png',
+                fit: BoxFit.contain,
+              ),
             ),
-            Text(
-              active == null ? all : options[active]!,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label(session.organization, 'name'),
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 15.5,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                  Text(
+                    active == null ? all : options[active]!,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textMuted,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
@@ -846,30 +1076,45 @@ class _ReportShellState extends State<ReportShell> {
               unawaited(loadBranches());
             },
             tooltip: tr(context, 'تحديث', 'Refresh'),
-            icon: const Icon(Icons.refresh),
+            icon: const Icon(Icons.refresh_rounded, size: 22),
           ),
-          IconButton(
-            onPressed: profile,
-            tooltip: tr(context, 'الملف الشخصي', 'Profile'),
-            icon: const Icon(Icons.account_circle_outlined),
+          Padding(
+            padding: const EdgeInsetsDirectional.only(end: 6),
+            child: IconButton(
+              onPressed: profile,
+              tooltip: tr(context, 'الملف الشخصي', 'Profile'),
+              icon: const Icon(Icons.account_circle_outlined, size: 24),
+            ),
           ),
         ],
       ),
       bottomNavigationBar: DecoratedBox(
         decoration: const BoxDecoration(
+          color: AppColors.surface,
           border: Border(top: BorderSide(color: AppColors.borderHairline)),
+          boxShadow: [
+            BoxShadow(
+              color: Color(0x0A0F172A),
+              blurRadius: 10,
+              offset: Offset(0, -2),
+            ),
+          ],
         ),
         child: NavigationBar(
           selectedIndex: tab,
           onDestinationSelected: selectTab,
           destinations: [
-            for (final (index, icon) in [
-              Icons.dashboard_outlined,
-              Icons.storefront_outlined,
-              Icons.inventory_2_outlined,
-              Icons.schedule,
+            for (final (index, pair) in [
+              (Icons.dashboard_outlined, Icons.dashboard_rounded),
+              (Icons.storefront_outlined, Icons.storefront_rounded),
+              (Icons.inventory_2_outlined, Icons.inventory_2_rounded),
+              (Icons.schedule_outlined, Icons.schedule_rounded),
             ].indexed)
-              NavigationDestination(icon: Icon(icon), label: sections[index]),
+              NavigationDestination(
+                icon: Icon(pair.$1),
+                selectedIcon: Icon(pair.$2),
+                label: sections[index],
+              ),
           ],
         ),
       ),
@@ -890,21 +1135,34 @@ class _ReportShellState extends State<ReportShell> {
                   children: [
                     if (tab != 2)
                       SizedBox(
-                        height: 48,
+                        height: 50,
                         child: ListView.separated(
                           scrollDirection: Axis.horizontal,
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 6,
+                          ),
                           itemCount: presets.length,
                           separatorBuilder: (_, _) => const SizedBox(width: 8),
                           itemBuilder: (_, index) => ChoiceChip(
                             selected: preset == index,
-                            label: Text(presets[index]),
+                            showCheckmark: false,
+                            label: Text(
+                              presets[index],
+                              style: TextStyle(
+                                color: preset == index
+                                    ? AppColors.surface
+                                    : AppColors.textSecondary,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 12.5,
+                              ),
+                            ),
                             onSelected: (_) => choosePeriod(index),
                           ),
                         ),
                       ),
                     Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
                       child: Row(
                         children: [
                           Expanded(
@@ -921,34 +1179,75 @@ class _ReportShellState extends State<ReportShell> {
                                     child: Text(entry.value),
                                   ),
                               ],
-                              child: Padding(
+                              child: Container(
                                 padding: const EdgeInsets.symmetric(
-                                  vertical: 10,
+                                  horizontal: 10,
+                                  vertical: 8,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppColors.canvas,
+                                  border: Border.all(
+                                    color: AppColors.borderHairline,
+                                  ),
+                                  borderRadius: BorderRadius.circular(10),
                                 ),
                                 child: Row(
                                   children: [
                                     const Icon(
                                       Icons.storefront_outlined,
-                                      size: 18,
+                                      size: 16,
+                                      color: AppColors.blue,
                                     ),
-                                    const SizedBox(width: 5),
+                                    const SizedBox(width: 6),
                                     Flexible(
                                       child: Text(
                                         active == null ? all : options[active]!,
                                         overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w700,
+                                          fontSize: 12.5,
+                                        ),
                                       ),
                                     ),
-                                    const Icon(Icons.arrow_drop_down),
+                                    const SizedBox(width: 2),
+                                    const Icon(
+                                      Icons.keyboard_arrow_down_rounded,
+                                      size: 18,
+                                      color: AppColors.textMuted,
+                                    ),
                                   ],
                                 ),
                               ),
                             ),
                           ),
-                          if (tab != 2)
-                            Figure(
-                              '${dateFormat.format(filter.from)} – ${dateFormat.format(filter.to)}',
-                              size: 10,
+                          if (tab != 2) ...[
+                            const SizedBox(width: 8),
+                            StatusPill(
+                              background: AppColors.blueSoft,
+                              borderColor: AppColors.blueBorder,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 9,
+                                vertical: 7,
+                              ),
+                              radius: 10,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(
+                                    Icons.calendar_today_rounded,
+                                    size: 12,
+                                    color: AppColors.blue,
+                                  ),
+                                  const SizedBox(width: 5),
+                                  Figure(
+                                    '${dateFormat.format(filter.from)} – ${dateFormat.format(filter.to)}',
+                                    size: 10.5,
+                                    color: AppColors.blue,
+                                  ),
+                                ],
+                              ),
                             ),
+                          ],
                         ],
                       ),
                     ),
@@ -957,18 +1256,30 @@ class _ReportShellState extends State<ReportShell> {
               ),
               if (tab == 2)
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 2),
                   child: Panel(child: inventoryFilters(context, wide: false)),
                 ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
+                padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
                 child: Row(
                   children: [
+                    IconBadge(
+                      icon: sectionIcons[tab],
+                      color: AppColors.blue,
+                      background: AppColors.blueSoft,
+                      size: 18,
+                      padding: 7,
+                      radius: 9,
+                    ),
+                    const SizedBox(width: 10),
                     Expanded(
                       child: Text(
                         sections[tab],
-                        style: Theme.of(context).textTheme.titleLarge
-                            ?.copyWith(fontWeight: FontWeight.w800),
+                        style: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 17,
+                            ),
                       ),
                     ),
                     OutlinedButton.icon(
@@ -977,20 +1288,28 @@ class _ReportShellState extends State<ReportShell> {
                               active == null ? all : options[active]!,
                             )
                           : null,
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(0, 38),
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        foregroundColor: AppColors.blue,
+                        side: const BorderSide(color: AppColors.blueBorder),
+                        backgroundColor: AppColors.blueSoft,
+                      ),
                       icon: exporting
                           ? const SizedBox.square(
-                              dimension: 16,
+                              dimension: 15,
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
-                          : const Icon(Icons.picture_as_pdf_outlined),
+                          : const Icon(Icons.picture_as_pdf_outlined, size: 17),
                       label: Text(
                         exporting
                             ? tr(
                                 context,
-                                'جارٍ إعداد التقرير',
-                                'Preparing report',
+                                'جارٍ الإعداد...',
+                                'Preparing...',
                               )
                             : tr(context, 'تصدير PDF', 'Export PDF'),
+                        style: const TextStyle(fontSize: 12.5),
                       ),
                     ),
                   ],

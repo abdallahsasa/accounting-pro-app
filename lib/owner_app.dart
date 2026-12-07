@@ -36,7 +36,7 @@ class _OwnerAppState extends ConsumerState<OwnerApp> {
     listenable: owner,
     builder: (context, _) => MaterialApp(
       key: ObjectKey(owner.session),
-      title: 'Threedigit Owner',
+      title: 'Accounting Threedigitsoftware Pro Owner',
       debugShowCheckedModeBanner: false,
       locale: Locale(owner.language),
       supportedLocales: const [Locale('ar'), Locale('en')],

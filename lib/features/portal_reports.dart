@@ -377,6 +377,20 @@ List<Widget> portalOverview(BuildContext context, Json report) {
                 child: Panel(
                   radius: 16,
                   padding: const EdgeInsets.all(20),
+                  color: key == 'net_profit_usd'
+                      ? (profitColor == AppColors.rose
+                            ? AppColors.roseSoft
+                            : AppColors.emeraldSoft)
+                      : key == 'inventory_value_usd'
+                      ? AppColors.amberSoft
+                      : AppColors.surface,
+                  borderColor: key == 'net_profit_usd'
+                      ? (profitColor == AppColors.rose
+                            ? AppColors.roseBorder
+                            : AppColors.emeraldBorder)
+                      : key == 'inventory_value_usd'
+                      ? AppColors.amberBorder
+                      : AppColors.borderHairline,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -391,23 +405,34 @@ List<Widget> portalOverview(BuildContext context, Json report) {
                               ),
                             ),
                           ),
-                          Container(
-                            padding: const EdgeInsets.all(8),
-                            decoration: BoxDecoration(
-                              color: background,
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Icon(icon, size: 19, color: color),
+                          IconBadge(
+                            icon: icon,
+                            size: 19,
+                            color: key == 'net_profit_usd' ||
+                                    key == 'inventory_value_usd'
+                                ? AppColors.surface
+                                : color,
+                            background: key == 'net_profit_usd' ||
+                                    key == 'inventory_value_usd'
+                                ? color
+                                : background,
                           ),
                         ],
                       ),
                       const SizedBox(height: 12),
-                      Figure(
-                        amount(totals[key], 'USD'),
-                        color: key == 'net_profit_usd' || key == 'expenses_usd'
-                            ? color
-                            : null,
-                        size: count == 4 ? 29 : 23,
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Figure(
+                          amount(totals[key], 'USD'),
+                          color: key == 'net_profit_usd' ||
+                                  key == 'expenses_usd' ||
+                                  key == 'inventory_value_usd'
+                              ? color
+                              : AppColors.blue,
+                          size: count == 4 ? 28 : 23,
+                          weight: FontWeight.w800,
+                        ),
                       ),
                       const Divider(
                         height: 22,

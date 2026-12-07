@@ -93,17 +93,43 @@ class _LoginScreenState extends State<LoginScreen> {
       _ => null,
     };
     final form = Panel(
-      radius: 16,
+      radius: 18,
       padding: const EdgeInsets.all(24),
       child: AutofillGroup(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            Text(
+              tr(context, 'تسجيل الدخول', 'Sign in'),
+              style: const TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.w800,
+                color: AppColors.textPrimary,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              tr(
+                context,
+                'أدخل بيانات حساب المالك لمتابعة الأداء والتقارير',
+                'Enter your owner account details to access live reports',
+              ),
+              style: const TextStyle(
+                fontSize: 12.5,
+                color: AppColors.textMuted,
+              ),
+            ),
+            const SizedBox(height: 20),
             TextField(
               controller: identifier,
               autofillHints: const [AutofillHints.username],
               textDirection: TextDirection.ltr,
               decoration: InputDecoration(
+                prefixIcon: const Icon(
+                  Icons.person_outline_rounded,
+                  size: 20,
+                  color: AppColors.textMuted,
+                ),
                 labelText: tr(
                   context,
                   'الهاتف أو البريد الإلكتروني',
@@ -111,13 +137,18 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
             TextField(
               controller: password,
               obscureText: obscure,
               autofillHints: const [AutofillHints.password],
               onSubmitted: (_) => submit(),
               decoration: InputDecoration(
+                prefixIcon: const Icon(
+                  Icons.lock_outline_rounded,
+                  size: 20,
+                  color: AppColors.textMuted,
+                ),
                 labelText: tr(context, 'كلمة المرور', 'Password'),
                 suffixIcon: IconButton(
                   tooltip: tr(
@@ -130,34 +161,98 @@ class _LoginScreenState extends State<LoginScreen> {
                     obscure
                         ? Icons.visibility_outlined
                         : Icons.visibility_off_outlined,
+                    size: 20,
+                    color: AppColors.textMuted,
                   ),
                 ),
               ),
             ),
-            TextButton(
-              onPressed: () => setState(() => advanced = !advanced),
-              child: Text(tr(context, 'عنوان الخادم', 'Server URL')),
+            const SizedBox(height: 6),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton.icon(
+                onPressed: () => setState(() => advanced = !advanced),
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  foregroundColor: AppColors.textSecondary,
+                ),
+                icon: Icon(
+                  advanced
+                      ? Icons.keyboard_arrow_up_rounded
+                      : Icons.dns_outlined,
+                  size: 16,
+                ),
+                label: Text(
+                  tr(context, 'عنوان الخادم', 'Server URL'),
+                  style: const TextStyle(fontSize: 12.5),
+                ),
+              ),
             ),
-            if (advanced)
+            if (advanced) ...[
+              const SizedBox(height: 4),
               TextField(
                 controller: server,
                 keyboardType: TextInputType.url,
                 textDirection: TextDirection.ltr,
                 decoration: InputDecoration(
+                  prefixIcon: const Icon(
+                    Icons.link_rounded,
+                    size: 20,
+                    color: AppColors.textMuted,
+                  ),
                   labelText: tr(context, 'عنوان الخادم', 'Server URL'),
                 ),
               ),
-            if (message != null)
-              Text(message, style: const TextStyle(color: AppColors.rose)),
-            const SizedBox(height: 12),
+            ],
+            if (message != null) ...[
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.roseSoft,
+                  border: Border.all(color: AppColors.roseBorder),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.error_outline_rounded,
+                      size: 18,
+                      color: AppColors.rose,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        message,
+                        style: const TextStyle(
+                          color: AppColors.rose,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+            const SizedBox(height: 16),
             FilledButton(
               onPressed: widget.owner.authenticating ? null : submit,
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(48),
+              ),
               child: widget.owner.authenticating
                   ? const SizedBox.square(
                       dimension: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.2,
+                        color: AppColors.surface,
+                      ),
                     )
-                  : Text(tr(context, 'تسجيل الدخول', 'Sign in')),
+                  : Text(tr(context, 'دخول إلى البوابة', 'Continue to portal')),
             ),
           ],
         ),
@@ -236,11 +331,22 @@ class _LoginBrand extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    constraints: BoxConstraints(minHeight: wide ? 390 : 0),
-    padding: EdgeInsets.all(wide ? 32 : 16),
+    constraints: BoxConstraints(minHeight: wide ? 410 : 0),
+    padding: EdgeInsets.all(wide ? 32 : 20),
     decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(16),
-      color: AppColors.obsidian,
+      borderRadius: BorderRadius.circular(18),
+      gradient: const LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [AppColors.obsidian, Color(0xFF13203D)],
+      ),
+      boxShadow: const [
+        BoxShadow(
+          color: Color(0x260B1120),
+          blurRadius: 18,
+          offset: Offset(0, 6),
+        ),
+      ],
     ),
     child: Column(
       mainAxisAlignment: MainAxisAlignment.center,
@@ -250,22 +356,45 @@ class _LoginBrand extends StatelessWidget {
           child: ActionChip(
             backgroundColor: AppColors.portalSelection,
             side: const BorderSide(color: AppColors.portalSelectionBorder),
+            avatar: const Icon(
+              Icons.language,
+              size: 15,
+              color: AppColors.portalIcon,
+            ),
             label: const Text(
               'AR / EN',
-              style: TextStyle(color: AppColors.textInverse),
+              style: TextStyle(
+                color: AppColors.textInverse,
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+              ),
             ),
             onPressed: onLanguageChanged,
           ),
         ),
-        SizedBox(height: wide ? 30 : 8),
-        Image.asset(
-          'assets/threedigit-logo.png',
-          width: wide ? 144 : 88,
-          height: wide ? 144 : 88,
-          fit: BoxFit.contain,
-          semanticLabel: 'Three Digit Software',
+        SizedBox(height: wide ? 28 : 10),
+        Container(
+          padding: EdgeInsets.all(wide ? 16 : 12),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x332563EB),
+                blurRadius: 20,
+                offset: Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Image.asset(
+            'assets/threedigit-logo.png',
+            width: wide ? 96 : 64,
+            height: wide ? 96 : 64,
+            fit: BoxFit.contain,
+            semanticLabel: 'Three Digit Software',
+          ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 16),
         Text(
           'Threedigit Accounting PRO',
           textAlign: TextAlign.center,
@@ -273,15 +402,25 @@ class _LoginBrand extends StatelessWidget {
           style: TextStyle(
             color: AppColors.textInverse,
             fontWeight: FontWeight.w800,
-            fontSize: wide ? 30 : 21,
+            fontSize: wide ? 26 : 20,
+            letterSpacing: -0.3,
           ),
         ),
-        const SizedBox(height: 6),
-        Text(
-          tr(context, 'بوابة المالك', 'Owner Portal'),
-          style: const TextStyle(color: AppColors.borderStrong),
+        const SizedBox(height: 8),
+        StatusPill(
+          background: AppColors.portalSelection,
+          borderColor: AppColors.portalSelectionBorder,
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+          child: Text(
+            tr(context, 'بوابة المالك · قراءة وتحليلات', 'Owner Portal · Live Analytics'),
+            style: const TextStyle(
+              color: AppColors.portalIcon,
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
         ),
-        SizedBox(height: wide ? 28 : 12),
+        SizedBox(height: wide ? 24 : 8),
       ],
     ),
   );
