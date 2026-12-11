@@ -1163,92 +1163,113 @@ class _ReportShellState extends State<ReportShell> {
                       ),
                     Padding(
                       padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: PopupMenuButton<int>(
-                              tooltip: all,
-                              initialValue: active ?? -1,
-                              onSelected: (value) =>
-                                  chooseBranch(value == -1 ? null : value),
-                              itemBuilder: (_) => [
-                                PopupMenuItem(value: -1, child: Text(all)),
-                                for (final entry in options.entries)
-                                  PopupMenuItem(
-                                    value: entry.key,
-                                    child: Text(entry.value),
-                                  ),
-                              ],
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 8,
+                      child: LayoutBuilder(
+                        builder: (context, constraints) {
+                          final branchMenu = PopupMenuButton<int>(
+                            tooltip: all,
+                            initialValue: active ?? -1,
+                            onSelected: (value) =>
+                                chooseBranch(value == -1 ? null : value),
+                            itemBuilder: (_) => [
+                              PopupMenuItem(value: -1, child: Text(all)),
+                              for (final entry in options.entries)
+                                PopupMenuItem(
+                                  value: entry.key,
+                                  child: Text(entry.value),
                                 ),
-                                decoration: BoxDecoration(
-                                  color: AppColors.canvas,
-                                  border: Border.all(
-                                    color: AppColors.borderHairline,
-                                  ),
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                                child: Row(
-                                  children: [
-                                    const Icon(
-                                      Icons.storefront_outlined,
-                                      size: 16,
-                                      color: AppColors.blue,
-                                    ),
-                                    const SizedBox(width: 6),
-                                    Flexible(
-                                      child: Text(
-                                        active == null ? all : options[active]!,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
-                                          fontWeight: FontWeight.w700,
-                                          fontSize: 12.5,
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 2),
-                                    const Icon(
-                                      Icons.keyboard_arrow_down_rounded,
-                                      size: 18,
-                                      color: AppColors.textMuted,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                          if (tab != 2) ...[
-                            const SizedBox(width: 8),
-                            StatusPill(
-                              background: AppColors.blueSoft,
-                              borderColor: AppColors.blueBorder,
+                            ],
+                            child: Container(
                               padding: const EdgeInsets.symmetric(
-                                horizontal: 9,
-                                vertical: 7,
+                                horizontal: 10,
+                                vertical: 8,
                               ),
-                              radius: 10,
+                              decoration: BoxDecoration(
+                                color: AppColors.canvas,
+                                border: Border.all(
+                                  color: AppColors.borderHairline,
+                                ),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
                               child: Row(
-                                mainAxisSize: MainAxisSize.min,
                                 children: [
                                   const Icon(
-                                    Icons.calendar_today_rounded,
-                                    size: 12,
+                                    Icons.storefront_outlined,
+                                    size: 16,
                                     color: AppColors.blue,
                                   ),
-                                  const SizedBox(width: 5),
-                                  Figure(
-                                    '${dateFormat.format(filter.from)} – ${dateFormat.format(filter.to)}',
-                                    size: 10.5,
-                                    color: AppColors.blue,
+                                  const SizedBox(width: 6),
+                                  Expanded(
+                                    child: Text(
+                                      active == null ? all : options[active]!,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 12.5,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 2),
+                                  const Icon(
+                                    Icons.keyboard_arrow_down_rounded,
+                                    size: 18,
+                                    color: AppColors.textMuted,
                                   ),
                                 ],
                               ),
                             ),
-                          ],
-                        ],
+                          );
+                          final datePill = StatusPill(
+                            background: AppColors.blueSoft,
+                            borderColor: AppColors.blueBorder,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 9,
+                              vertical: 7,
+                            ),
+                            radius: 10,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.calendar_today_rounded,
+                                  size: 12,
+                                  color: AppColors.blue,
+                                ),
+                                const SizedBox(width: 5),
+                                Flexible(
+                                  child: Figure(
+                                    '${dateFormat.format(filter.from)} – ${dateFormat.format(filter.to)}',
+                                    size: 10.5,
+                                    color: AppColors.blue,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                          if (tab != 2 && constraints.maxWidth < 400) {
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                branchMenu,
+                                const SizedBox(height: 8),
+                                Align(
+                                  alignment: AlignmentDirectional.centerStart,
+                                  child: datePill,
+                                ),
+                              ],
+                            );
+                          }
+                          return Row(
+                            children: [
+                              Expanded(child: branchMenu),
+                              if (tab != 2) ...[
+                                const SizedBox(width: 8),
+                                Flexible(child: datePill),
+                              ],
+                            ],
+                          );
+                        },
                       ),
                     ),
                   ],
